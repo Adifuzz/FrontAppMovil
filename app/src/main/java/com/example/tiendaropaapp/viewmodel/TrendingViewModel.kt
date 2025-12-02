@@ -1,4 +1,4 @@
-/*package com.example.tiendaropaapp.viewmodel
+package com.example.tiendaropaapp.viewmodel
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -88,4 +88,4 @@ class TrendingViewModel : ViewModel() {
             }
         }
     }
-}*/
+}

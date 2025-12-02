@@ -253,12 +253,12 @@ fun NavGraph(navController: NavHostController) {
         }
 
         composable(route = "trending") {
-            //TrendingScreen(
-                //onBack = { navController.popBackStack() },
-               // onNavigateToDetail = { productoId ->
-                   // navController.navigate("detalle/$productoId")
-               // }
-           // )
+            TrendingScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToDetail = { productoId ->
+                    navController.navigate("detalle/$productoId")
+                }
+            )
         }
     }
 }

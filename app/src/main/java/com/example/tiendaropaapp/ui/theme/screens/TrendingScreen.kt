@@ -1,4 +1,4 @@
-/*package com.example.tiendaropaapp.ui.screens
+package com.example.tiendaropaapp.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -169,4 +169,4 @@ fun ProductoTrendingCard(
             }
         }
     }
-}*/
+}
