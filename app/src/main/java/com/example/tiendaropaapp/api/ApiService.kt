@@ -94,7 +94,7 @@ interface ApiService {
     suspend fun verificarEsTrending(@Path("idProducto") idProducto: Int): Response<Map<String, Any>>
 
     @GET("api/looks")
-    suspend fun obtenerLooks(): Response<List<Look>>
+    suspend fun obtenerLooks(@Query("idUsuarioVisita") idUsuario: Int): Response<List<Look>>
 
     @POST("api/looks/publicar")
     suspend fun publicarLook(@Body look: Look): Response<Look>
@@ -105,9 +105,9 @@ interface ApiService {
         @Body body: Map<String, Int>
     ): Response<Map<String, Any>>
 
-    // En ApiService.kt
-    @GET("api/looks")
-    suspend fun obtenerLooks(@Query("idUsuarioVisita") idUsuario: Int): Response<List<Look>>
+    // En ApiService.kt dentro de la sección PUNTOS
+    @POST("api/puntos/canjear")
+    suspend fun canjearPuntos(@Body datos: Map<String, Any>): Response<Map<String, Any>>
 
 
 }

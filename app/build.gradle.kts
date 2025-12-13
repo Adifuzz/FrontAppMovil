@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.ui)
+    implementation(libs.ui)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -59,6 +60,16 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation("junit:junit:4.13.2")
+
+    // MockK (Para simular objetos en Kotlin)
+    testImplementation("io.mockk:mockk:1.13.8")
+
+    // Corrutinas Test (Para controlar el hilo Main en pruebas)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+
+    // Para probar LiveData/StateFlow (Opcional pero recomendado)
+    testImplementation("androidx.arch.core:core-testing:2.2.0")
 
 
     // Coil - Para cargar imágenes desde URL

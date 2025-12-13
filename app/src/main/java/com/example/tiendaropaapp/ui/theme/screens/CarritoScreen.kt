@@ -1,5 +1,8 @@
 package com.example.tiendaropaapp.ui.screens
 
+
+
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,58 +22,61 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.tiendaropaapp.database.CarritoDatabaseHelper
 import com.example.tiendaropaapp.database.CarritoItem
-import kotlinx.coroutines.launch
+import com.example.tiendaropaapp.viewmodel.CarritoViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarritoScreen(
     onBack: () -> Unit,
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: () -> Unit,
+
+    viewModel: CarritoViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val dbHelper = remember { CarritoDatabaseHelper(context) }
-    var carritoItems by remember { mutableStateOf<List<CarritoItem>>(emptyList()) }
-    var showVaciarDialog by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(true) }
 
-    // Cargar items del carrito
+
+    val sharedPref = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+    val idUsuario = sharedPref.getInt("user_id", 0)
+
+
+    val carritoItems by viewModel.carritoItems.collectAsState()
+    val puntosDisponibles by viewModel.puntosDisponibles.collectAsState()
+    val usarPuntos by viewModel.usarPuntos.collectAsState()
+    val resumen by viewModel.resumenCompra.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val mensajeError by viewModel.mensajeError.collectAsState()
+
+    var showVaciarDialog by remember { mutableStateOf(false) }
+
+
     LaunchedEffect(Unit) {
-        carritoItems = dbHelper.obtenerCarrito()
-        isLoading = false
+        viewModel.cargarDatosUsuario(idUsuario)
     }
 
-    // Calcular total
-    val total = carritoItems.sumOf { it.precio * it.cantidad }
 
-    // Diálogo para vaciar carrito
+    LaunchedEffect(mensajeError) {
+        mensajeError?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.limpiarError()
+        }
+    }
+
+
     if (showVaciarDialog) {
         AlertDialog(
             onDismissRequest = { showVaciarDialog = false },
             title = { Text("Vaciar Carrito") },
-            text = { Text("¿Estás seguro que deseas eliminar todos los productos del carrito?") },
+            text = { Text("¿Eliminar todos los productos?") },
             confirmButton = {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            dbHelper.vaciarCarrito()
-                            carritoItems = emptyList()
-                            Toast.makeText(context, "Carrito vaciado", Toast.LENGTH_SHORT).show()
-                        }
-                        showVaciarDialog = false
-                    }
-                ) {
-                    Text("Sí, vaciar")
-                }
+                Button(onClick = {
+                    viewModel.vaciarCarrito()
+                    showVaciarDialog = false
+                }) { Text("Sí, vaciar") }
             },
-            dismissButton = {
-                TextButton(onClick = { showVaciarDialog = false }) {
-                    Text("Cancelar")
-                }
-            }
+            dismissButton = { TextButton(onClick = { showVaciarDialog = false }) { Text("Cancelar") } }
         )
     }
 
@@ -77,69 +84,29 @@ fun CarritoScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Mi Carrito") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, "Volver")
-                    }
-                },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Volver") } },
                 actions = {
                     if (carritoItems.isNotEmpty()) {
-                        IconButton(onClick = { showVaciarDialog = true }) {
-                            Icon(Icons.Default.Delete, "Vaciar carrito")
-                        }
+                        IconButton(onClick = { showVaciarDialog = true }) { Icon(Icons.Default.Delete, "Vaciar") }
                     }
                 }
             )
         }
     ) { padding ->
         if (isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
+            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (carritoItems.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(
-                        text = "🛒",
-                        fontSize = 64.sp
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Tu carrito está vacío",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Agrega productos para comenzar",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Button(onClick = onNavigateToHome) {
-                        Text("Ir a Comprar")
-                    }
+            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🛒", fontSize = 64.sp)
+                    Text("Tu carrito está vacío", style = MaterialTheme.typography.titleLarge)
+                    Button(onClick = onNavigateToHome, modifier = Modifier.padding(top=16.dp)) { Text("Ir a Comprar") }
                 }
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                // Lista de productos
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+
+
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(16.dp),
@@ -148,85 +115,81 @@ fun CarritoScreen(
                     items(carritoItems) { item ->
                         CarritoItemCard(
                             item = item,
-                            onUpdateCantidad = { newCantidad ->
-                                scope.launch {
-                                    dbHelper.actualizarCantidad(item.id, newCantidad)
-                                    carritoItems = dbHelper.obtenerCarrito()
-                                }
-                            },
-                            onEliminar = {
-                                scope.launch {
-                                    dbHelper.eliminarItem(item.id)
-                                    carritoItems = dbHelper.obtenerCarrito()
-                                    Toast.makeText(
-                                        context,
-                                        "Producto eliminado",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
+                            onUpdateCantidad = { nuevaCant -> viewModel.actualizarCantidad(item.id, nuevaCant) },
+                            onEliminar = { viewModel.eliminarItem(item.id) }
                         )
                     }
                 }
 
-                // Resumen y botón de compra
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Subtotal",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Text(
-                                text = "$${String.format("%,.0f", total)}",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
+                    Column(modifier = Modifier.padding(16.dp)) {
+
+
+                        if (puntosDisponibles >= 40) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Tienes $puntosDisponibles puntos", fontWeight = FontWeight.Bold)
+                                    }
+                                    Text(
+                                        "Canjeable por ${resumen.porcentajeDescuento}% de descuento",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                Switch(
+                                    checked = usarPuntos,
+                                    onCheckedChange = { viewModel.toggleUsarPuntos(it) }
+                                )
+                            }
+                            Divider(modifier = Modifier.padding(vertical = 12.dp))
+                        } else if (puntosDisponibles > 0) {
+                            Text("Tienes $puntosDisponibles puntos (Mínimo 40 para canjear)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                            Divider(modifier = Modifier.padding(vertical = 12.dp))
+                        }
+
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Subtotal")
+                            Text("$${String.format("%,.0f", resumen.subtotal)}")
+                        }
+
+                        if (usarPuntos && resumen.descuentoDinero > 0) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Descuento (${resumen.porcentajeDescuento}%)", color = MaterialTheme.colorScheme.primary)
+                                Text("- $${String.format("%,.0f", resumen.descuentoDinero)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Total",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "$${String.format("%,.0f", total)}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Total a Pagar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("$${String.format("%,.0f", resumen.totalFinal)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Button(
                             onClick = {
-                                Toast.makeText(
-                                    context,
-                                    "Funcionalidad de compra próximamente",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                viewModel.procesarCanjeYCompra(idUsuario) {
+                                    Toast.makeText(context, "¡Compra realizada con éxito!", Toast.LENGTH_LONG).show()
+                                    onNavigateToHome()
+                                }
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
+                            modifier = Modifier.fillMaxWidth().height(56.dp)
                         ) {
-                            Text("Proceder al Pago", fontSize = 16.sp)
+                            Text("Pagar $${String.format("%,.0f", resumen.totalFinal)}", fontSize = 18.sp)
                         }
                     }
                 }
@@ -234,6 +197,8 @@ fun CarritoScreen(
         }
     }
 }
+
+
 
 @Composable
 fun CarritoItemCard(
@@ -274,7 +239,7 @@ fun CarritoItemCard(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // Imagen
+
             Box(
                 modifier = Modifier
                     .size(80.dp),
@@ -294,7 +259,7 @@ fun CarritoItemCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // Información del producto
+
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -325,7 +290,7 @@ fun CarritoItemCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Controles de cantidad
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
