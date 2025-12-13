@@ -34,6 +34,7 @@ fun HomeScreen(
     onNavigateToEncuestas: () -> Unit,
     onNavigateToPuntos: () -> Unit,
     onNavigateToTrending: () -> Unit,
+    onNavigateToCommunity: () -> Unit,
     onLogout: () -> Unit = {},
     viewModel: ProductoViewModel = viewModel()
 ) {
@@ -67,7 +68,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Tienda de Ropa") },
+                title = { Text("Inicio") },
                 actions = {
                     IconButton(onClick = onNavigateToQRScanner) {
                         Text("📷", fontSize = 24.sp)
@@ -83,6 +84,9 @@ fun HomeScreen(
                     }
                     IconButton(onClick = onNavigateToTrending) {
                         Text("🔥", fontSize = 24.sp)
+                    }
+                    IconButton(onClick = onNavigateToCommunity) {
+                        Text("👥", fontSize = 24.sp)
                     }
 
 

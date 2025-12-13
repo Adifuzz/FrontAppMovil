@@ -1,6 +1,7 @@
 package com.example.tiendaropaapp.navigation
 
-//import com.example.tiendaropaapp.ui.screens.TrendingScreen
+import com.example.tiendaropaapp.ui.screens.TrendingScreen
+import com.example.tiendaropaapp.ui.screens.CommunityScreen
 import com.example.tiendaropaapp.ui.screens.PuntosScreen
 import android.content.Context
 import androidx.compose.foundation.layout.Box
@@ -87,8 +88,11 @@ fun NavGraph(navController: NavHostController) {
                 onNavigateToPuntos = {
                     navController.navigate("puntos")
                 },
-                onNavigateToTrending = {  // ← AGREGAR ESTA LÍNEA
+                onNavigateToTrending = {
                     navController.navigate("trending")
+                },
+                onNavigateToCommunity = { // <--- AGREGAR ESTA LÍNEA
+                    navController.navigate("comunidad")
                 },
                 onLogout = {
                     navController.navigate("login") {
@@ -259,6 +263,10 @@ fun NavGraph(navController: NavHostController) {
                     navController.navigate("detalle/$productoId")
                 }
             )
+        }
+
+        composable("comunidad") {
+            CommunityScreen(onBack = { navController.popBackStack() })
         }
     }
 }

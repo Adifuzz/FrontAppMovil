@@ -6,6 +6,7 @@ import com.example.tiendaropaapp.model.Encuesta
 import com.example.tiendaropaapp.model.Usuario
 import com.example.tiendaropaapp.model.Producto
 import com.example.tiendaropaapp.model.Categoria
+import com.example.tiendaropaapp.model.Look
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -91,4 +92,22 @@ interface ApiService {
 
     @GET("api/trending/es-trending/{idProducto}")
     suspend fun verificarEsTrending(@Path("idProducto") idProducto: Int): Response<Map<String, Any>>
+
+    @GET("api/looks")
+    suspend fun obtenerLooks(): Response<List<Look>>
+
+    @POST("api/looks/publicar")
+    suspend fun publicarLook(@Body look: Look): Response<Look>
+
+    @POST("api/looks/{idLook}/votar")
+    suspend fun votarLook(
+        @Path("idLook") idLook: Int,
+        @Body body: Map<String, Int>
+    ): Response<Map<String, Any>>
+
+    // En ApiService.kt
+    @GET("api/looks")
+    suspend fun obtenerLooks(@Query("idUsuarioVisita") idUsuario: Int): Response<List<Look>>
+
+
 }
